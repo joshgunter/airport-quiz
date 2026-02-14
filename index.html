@@ -1,1 +1,396 @@
 
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Airport Code Quiz</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.23.9/babel.min.js"></script>
+<link href="https://cdnjs.cloudflare.com/ajax/libs/tailwindcss/2.2.19/tailwind.min.css" rel="stylesheet" />
+<style>
+  @keyframes fadeUp { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+  @keyframes pop { 0% { transform: scale(0.8); opacity: 0; } 50% { transform: scale(1.05); } 100% { transform: scale(1); opacity: 1; } }
+  .fade-up { animation: fadeUp 0.5s ease; }
+  .pop { animation: pop 0.3s ease; }
+  .rounded-3xl { border-radius: 1.5rem; }
+  .active-scale:active { transform: scale(0.95); }
+  body { margin: 0; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; }
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script type="text/babel">
+const { useState, useEffect, useCallback, useRef } = React;
+
+const AIRPORTS = [
+  { code: "LAX", city: "Los Angeles", fact: "LAX handles over 88 million passengers a year — roughly the population of Germany." },
+  { code: "CDG", city: "Paris", fact: "Named after Charles de Gaulle, it opened in 1974 and has a futuristic Terminal 1 shaped like an octopus." },
+  { code: "NRT", city: "Tokyo", fact: "Narita is 60 km from central Tokyo. Construction was famously delayed by farmer protests in the 1970s." },
+  { code: "JFK", city: "New York", fact: "Originally called Idlewild, it was renamed in 1963 to honor President Kennedy." },
+  { code: "LHR", city: "London", fact: "Heathrow's Terminal 5 cost £4.3 billion and was the largest freestanding building in the UK when it opened." },
+  { code: "SFO", city: "San Francisco", fact: "SFO has a museum, an aquarium, and even a yoga room inside its terminals." },
+  { code: "SIN", city: "Singapore", fact: "Changi Airport has a butterfly garden, a rooftop pool, and the world's tallest indoor waterfall." },
+  { code: "DXB", city: "Dubai", fact: "Dubai International is the busiest airport in the world by international passenger traffic." },
+  { code: "HND", city: "Tokyo", fact: "Haneda is actually closer to central Tokyo than Narita and is one of Asia's busiest airports." },
+  { code: "ICN", city: "Seoul", fact: "Incheon has been voted the world's best airport multiple times and features an ice rink and casino." },
+  { code: "SYD", city: "Sydney", fact: "Sydney Airport sits on Botany Bay, where Captain Cook first landed in Australia in 1770." },
+  { code: "FCO", city: "Rome", fact: "Named after Leonardo da Vinci, it's located in Fiumicino, a small coastal town near Rome." },
+  { code: "ATL", city: "Atlanta", fact: "Hartsfield-Jackson is the world's busiest airport by total passengers — over 93 million a year." },
+  { code: "ORD", city: "Chicago", fact: "O'Hare's code comes from its old name, Orchard Field. It was once the world's busiest airport." },
+  { code: "AMS", city: "Amsterdam", fact: "Schiphol sits 3 meters below sea level, making it one of the lowest-elevation airports on earth." },
+  { code: "KEF", city: "Reykjavik", fact: "Keflavik is 50 km from Reykjavik. The Northern Lights are sometimes visible from the runway." },
+  { code: "GIG", city: "Rio de Janeiro", fact: "Galeão Airport sits on an island in Guanabara Bay with views of Sugarloaf Mountain." },
+  { code: "BNA", city: "Nashville", fact: "BNA stands for Berry Field Nashville — named after a Tennessee National Guard colonel." },
+  { code: "YYZ", city: "Toronto", fact: "YYZ inspired the famous Rush instrumental track of the same name. The code is in Morse code on the album cover." },
+  { code: "MXP", city: "Milan", fact: "Malpensa means 'bad thought' in Italian — not the most reassuring name for an airport!" },
+  { code: "CPT", city: "Cape Town", fact: "Cape Town Airport offers views of Table Mountain on approach — one of aviation's most scenic landings." },
+  { code: "TLV", city: "Tel Aviv", fact: "Ben Gurion Airport is considered one of the most secure airports in the world." },
+  { code: "LIS", city: "Lisbon", fact: "Lisbon's airport is just 7 km from the city center — one of the closest major airports to a downtown." },
+  { code: "DOH", city: "Doha", fact: "Hamad International opened in 2014 and features a giant teddy bear sculpture by Urs Fischer." },
+  { code: "BKK", city: "Bangkok", fact: "Suvarnabhumi means 'Golden Land' in Sanskrit and has the world's tallest control tower." },
+  { code: "MEX", city: "Mexico City", fact: "At 2,230 meters elevation, thin air means planes need longer runways to take off here." },
+  { code: "ZRH", city: "Zurich", fact: "Zurich Airport has its own train station directly beneath the terminal — Swiss efficiency at its finest." },
+  { code: "ADD", city: "Addis Ababa", fact: "Bole International is the main hub for Ethiopian Airlines, Africa's largest and most profitable airline." },
+  { code: "CMB", city: "Colombo", fact: "Bandaranaike Airport was originally a Royal Air Force base during World War II." },
+  { code: "GRU", city: "São Paulo", fact: "Guarulhos is the busiest airport in South America, handling over 40 million passengers annually." },
+  { code: "PEK", city: "Beijing", fact: "Beijing Capital's Terminal 3 was the world's largest building by area when it opened for the 2008 Olympics." },
+  { code: "MNL", city: "Manila", fact: "Ninoy Aquino International is named after the Filipino senator whose assassination sparked a revolution." },
+  { code: "CUN", city: "Cancún", fact: "Cancún Airport is the second busiest in Mexico and a gateway to Mayan ruins at Chichén Itzá." },
+  { code: "HEL", city: "Helsinki", fact: "Helsinki Airport was one of the first to deploy sniffer dogs for COVID-19 detection." },
+  { code: "OGG", city: "Maui", fact: "OGG is named after Bertram J. Hogg, a pioneering Hawaiian aviator — locals just call it Maui Airport." },
+  { code: "EDI", city: "Edinburgh", fact: "Edinburgh Airport sits near the Firth of Forth, and the famous Forth Bridge is visible on approach." },
+  { code: "PRG", city: "Prague", fact: "Václav Havel Airport was renamed in 2012 to honor the playwright-turned-president." },
+  { code: "BUD", city: "Budapest", fact: "Budapest's airport was renamed after Ferenc Liszt, the legendary Hungarian composer." },
+  { code: "MSY", city: "New Orleans", fact: "MSY stands for Moisant Stock Yards — the site was a cattle ranch before it became an airport." },
+  { code: "PDX", city: "Portland", fact: "Portland's airport has its own carpet fan club — the original teal pattern became a cultural icon." },
+  { code: "AKL", city: "Auckland", fact: "Auckland Airport has a Māori cultural zone with traditional carvings greeting international arrivals." },
+  { code: "BCN", city: "Barcelona", fact: "El Prat's Terminal 1, designed by Ricardo Bofill, is shaped like an outstretched hand welcoming visitors." },
+  { code: "VIE", city: "Vienna", fact: "Vienna Airport has hosted classical music concerts in its terminals — very on brand for the city." },
+  { code: "MAD", city: "Madrid", fact: "Barajas Terminal 4 features a stunning bamboo-paneled ceiling that ripples like ocean waves." },
+  { code: "MUC", city: "Munich", fact: "Munich Airport has its own brewery — Airbräu — where passengers can enjoy fresh beer between flights." },
+  { code: "DEN", city: "Denver", fact: "Denver's tented roof is designed to echo the snow-capped Rocky Mountains. Conspiracy theories are a bonus." },
+  { code: "SEA", city: "Seattle", fact: "Sea-Tac offers views of both Mount Rainier and the Olympic Mountains on clear days." },
+  { code: "IST", city: "Istanbul", fact: "Istanbul Airport opened in 2018 and aims to become the world's busiest, handling 200M passengers." },
+  { code: "BOM", city: "Mumbai", fact: "Chhatrapati Shivaji Maharaj International has a stunning terminal inspired by Indian palace architecture." },
+  { code: "DEL", city: "New Delhi", fact: "Indira Gandhi International's T3 can handle 40 million passengers and features a massive art wall." },
+];
+
+const ALL_CITIES = [...new Set(AIRPORTS.map((a) => a.city))];
+const TOTAL_ROUNDS = 10;
+const TIMER_SECONDS = 15;
+
+function shuffle(arr) {
+  const a = [...arr];
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+function generateRounds() {
+  const picked = shuffle(AIRPORTS).slice(0, TOTAL_ROUNDS);
+  return picked.map((airport) => {
+    const wrongCities = shuffle(ALL_CITIES.filter((c) => c !== airport.city)).slice(0, 3);
+    const options = shuffle([airport.city, ...wrongCities]);
+    return { ...airport, options };
+  });
+}
+
+const CORRECT_MESSAGES = [
+  "Nailed it! ✈️", "Smooth landing!", "You're a jet-setter!", "First class answer!",
+  "Cleared for takeoff!", "Sky-high IQ!", "Bon voyage — you got it!", "Terminal genius!",
+];
+const INCORRECT_MESSAGES = [
+  "Turbulence! Not quite.", "Detour! That wasn't it.", "Missed the gate on that one.",
+  "Wrong terminal!", "Rerouted! Try the next one.", "Overshot the runway!",
+];
+const TIMEOUT_MESSAGES = [
+  "Time's up! The clock ran out.", "Boarding closed! Too slow.", "Flight departed without you!",
+];
+
+function pickRandom(arr) { return arr[Math.floor(Math.random() * arr.length)]; }
+
+const PlaneIcon = ({ className = "" }) => (
+  <svg viewBox="0 0 24 24" fill="currentColor" className={className} style={{width:"1.25rem",height:"1.25rem"}}>
+    <path d="M21 16v-2l-8-5V3.5c0-.83-.67-1.5-1.5-1.5S10 2.67 10 3.5V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5l8 2.5z" />
+  </svg>
+);
+
+const PlaneIconLg = ({ className = "", style = {} }) => (
+  <svg viewBox="0 0 24 24" fill="currentColor" className={className} style={{width:"2rem",height:"2rem",...style}}>
+    <path d="M21 16v-2l-8-5V3.5c0-.83-.67-1.5-1.5-1.5S10 2.67 10 3.5V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5l8 2.5z" />
+  </svg>
+);
+
+const MapPinIcon = ({ className = "", size = "1.25rem" }) => (
+  <svg viewBox="0 0 24 24" fill="currentColor" className={className} style={{width:size,height:size}}>
+    <path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5c-1.38 0-2.5-1.12-2.5-2.5s1.12-2.5 2.5-2.5 2.5 1.12 2.5 2.5-1.12 2.5-2.5 2.5z" />
+  </svg>
+);
+
+const MapPinIconLg = ({ className = "" }) => (
+  <svg viewBox="0 0 24 24" fill="currentColor" className={className} style={{width:"4rem",height:"4rem"}}>
+    <path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5c-1.38 0-2.5-1.12-2.5-2.5s1.12-2.5 2.5-2.5 2.5 1.12 2.5 2.5-1.12 2.5-2.5 2.5z" />
+  </svg>
+);
+
+function AirportGame() {
+  const [screen, setScreen] = useState("start");
+  const [rounds, setRounds] = useState([]);
+  const [currentRound, setCurrentRound] = useState(0);
+  const [score, setScore] = useState(0);
+  const [streak, setStreak] = useState(0);
+  const [bestStreak, setBestStreak] = useState(0);
+  const [correctCount, setCorrectCount] = useState(0);
+  const [selected, setSelected] = useState(null);
+  const [showResult, setShowResult] = useState(false);
+  const [timeLeft, setTimeLeft] = useState(TIMER_SECONDS);
+  const [timedOut, setTimedOut] = useState(false);
+  const [roundScores, setRoundScores] = useState([]);
+  const [fadeIn, setFadeIn] = useState(true);
+  const timerRef = useRef(null);
+
+  const startGame = useCallback(() => {
+    setRounds(generateRounds());
+    setCurrentRound(0);
+    setScore(0);
+    setStreak(0);
+    setBestStreak(0);
+    setCorrectCount(0);
+    setSelected(null);
+    setShowResult(false);
+    setTimeLeft(TIMER_SECONDS);
+    setTimedOut(false);
+    setRoundScores([]);
+    setFadeIn(true);
+    setScreen("play");
+  }, []);
+
+  useEffect(() => {
+    if (screen !== "play" || showResult) return;
+    if (timeLeft <= 0) {
+      setTimedOut(true);
+      setShowResult(true);
+      setStreak(0);
+      setRoundScores((p) => [...p, { code: rounds[currentRound].code, correct: false, points: 0, timedOut: true }]);
+      return;
+    }
+    timerRef.current = setTimeout(() => setTimeLeft((t) => t - 1), 1000);
+    return () => clearTimeout(timerRef.current);
+  }, [timeLeft, screen, showResult, currentRound, rounds]);
+
+  const handleAnswer = (city) => {
+    if (showResult || timedOut) return;
+    clearTimeout(timerRef.current);
+    setSelected(city);
+    setShowResult(true);
+    const round = rounds[currentRound];
+    const isCorrect = city === round.city;
+    if (isCorrect) {
+      const timeBonus = Math.floor(timeLeft * 2);
+      const streakBonus = streak >= 2 ? (streak - 1) * 5 : 0;
+      const roundPoints = 10 + timeBonus + streakBonus;
+      setScore((s) => s + roundPoints);
+      setStreak((s) => s + 1);
+      setCorrectCount((c) => c + 1);
+      setBestStreak((b) => Math.max(b, streak + 1));
+      setRoundScores((p) => [...p, { code: round.code, correct: true, points: roundPoints, timedOut: false }]);
+    } else {
+      setStreak(0);
+      setRoundScores((p) => [...p, { code: round.code, correct: false, points: 0, timedOut: false }]);
+    }
+  };
+
+  const nextRound = () => {
+    if (currentRound + 1 >= TOTAL_ROUNDS) { setScreen("end"); return; }
+    setFadeIn(false);
+    setTimeout(() => {
+      setCurrentRound((r) => r + 1);
+      setSelected(null);
+      setShowResult(false);
+      setTimeLeft(TIMER_SECONDS);
+      setTimedOut(false);
+      setFadeIn(true);
+    }, 200);
+  };
+
+  const round = rounds[currentRound];
+  const isCorrect = selected === (round && round.city);
+  const timerPct = (timeLeft / TIMER_SECONDS) * 100;
+  const timerColor = timeLeft > 7 ? "#22c55e" : timeLeft > 3 ? "#eab308" : "#ef4444";
+
+  // --- START SCREEN ---
+  if (screen === "start") {
+    return (
+      <div style={{minHeight:"100vh",background:"linear-gradient(135deg,#e0f2fe,#eff6ff,#e0e7ff)",display:"flex",alignItems:"center",justifyContent:"center",padding:"1rem"}}>
+        <div className="fade-up" style={{background:"#fff",borderRadius:"1.5rem",boxShadow:"0 25px 50px -12px rgba(0,0,0,0.15)",maxWidth:"28rem",width:"100%",padding:"2rem",textAlign:"center"}}>
+          <div style={{display:"flex",justifyContent:"center",marginBottom:"1rem"}}>
+            <div style={{position:"relative"}}>
+              <MapPinIconLg className="" style={{color:"#3b82f6"}} />
+              <PlaneIconLg style={{color:"#f59e0b",position:"absolute",top:"-0.5rem",right:"-0.75rem",transform:"rotate(-30deg)"}} />
+            </div>
+          </div>
+          <h1 style={{fontSize:"1.875rem",fontWeight:800,color:"#1f2937",marginBottom:"0.5rem"}}>Airport Code Quiz</h1>
+          <p style={{color:"#6b7280",marginBottom:"1.5rem",lineHeight:1.6}}>Can you match the airport code to its city? 10 rounds, 15 seconds each. Streak bonuses reward hot runs!</p>
+          <div style={{display:"grid",gridTemplateColumns:"1fr 1fr 1fr",gap:"0.75rem",marginBottom:"1.5rem",fontSize:"0.875rem"}}>
+            <div style={{background:"#eff6ff",borderRadius:"0.75rem",padding:"0.75rem"}}>
+              <div style={{fontWeight:700,color:"#2563eb",fontSize:"1.125rem"}}>10</div>
+              <div style={{color:"#6b7280"}}>Rounds</div>
+            </div>
+            <div style={{background:"#fffbeb",borderRadius:"0.75rem",padding:"0.75rem"}}>
+              <div style={{fontWeight:700,color:"#d97706",fontSize:"1.125rem"}}>15s</div>
+              <div style={{color:"#6b7280"}}>Per Q</div>
+            </div>
+            <div style={{background:"#f0fdf4",borderRadius:"0.75rem",padding:"0.75rem"}}>
+              <div style={{fontWeight:700,color:"#16a34a",fontSize:"1.125rem"}}>🔥</div>
+              <div style={{color:"#6b7280"}}>Streaks</div>
+            </div>
+          </div>
+          <button onClick={startGame} className="active-scale" style={{width:"100%",background:"#2563eb",color:"#fff",fontWeight:600,padding:"0.75rem 1.5rem",borderRadius:"0.75rem",fontSize:"1.125rem",border:"none",cursor:"pointer",transition:"all 0.2s"}}>
+            Board Your Flight
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  // --- END SCREEN ---
+  if (screen === "end") {
+    const pct = Math.round((correctCount / TOTAL_ROUNDS) * 100);
+    const grade = pct >= 90 ? "Captain" : pct >= 70 ? "Co-Pilot" : pct >= 50 ? "Flight Attendant" : pct >= 30 ? "Passenger" : "Stowaway";
+    const gradeEmoji = pct >= 90 ? "👨‍✈️" : pct >= 70 ? "🧑‍✈️" : pct >= 50 ? "💼" : pct >= 30 ? "🪟" : "🫣";
+    return (
+      <div style={{minHeight:"100vh",background:"linear-gradient(135deg,#e0f2fe,#eff6ff,#e0e7ff)",display:"flex",alignItems:"center",justifyContent:"center",padding:"1rem"}}>
+        <div className="fade-up" style={{background:"#fff",borderRadius:"1.5rem",boxShadow:"0 25px 50px -12px rgba(0,0,0,0.15)",maxWidth:"28rem",width:"100%",padding:"2rem",textAlign:"center"}}>
+          <div style={{fontSize:"3rem",marginBottom:"0.5rem"}}>{gradeEmoji}</div>
+          <h2 style={{fontSize:"1.5rem",fontWeight:700,color:"#1f2937",marginBottom:"0.25rem"}}>Flight Complete!</h2>
+          <p style={{color:"#6b7280",marginBottom:"1rem"}}>Rank: <span style={{fontWeight:700,color:"#2563eb"}}>{grade}</span></p>
+          <div style={{display:"grid",gridTemplateColumns:"1fr 1fr 1fr",gap:"0.75rem",marginBottom:"1.25rem"}}>
+            <div style={{background:"#eff6ff",borderRadius:"0.75rem",padding:"0.75rem"}}>
+              <div style={{fontSize:"1.5rem",fontWeight:700,color:"#2563eb"}}>{score}</div>
+              <div style={{fontSize:"0.75rem",color:"#6b7280"}}>Points</div>
+            </div>
+            <div style={{background:"#f0fdf4",borderRadius:"0.75rem",padding:"0.75rem"}}>
+              <div style={{fontSize:"1.5rem",fontWeight:700,color:"#16a34a"}}>{correctCount}/{TOTAL_ROUNDS}</div>
+              <div style={{fontSize:"0.75rem",color:"#6b7280"}}>Correct</div>
+            </div>
+            <div style={{background:"#fffbeb",borderRadius:"0.75rem",padding:"0.75rem"}}>
+              <div style={{fontSize:"1.5rem",fontWeight:700,color:"#d97706"}}>{bestStreak}🔥</div>
+              <div style={{fontSize:"0.75rem",color:"#6b7280"}}>Best Streak</div>
+            </div>
+          </div>
+          <div style={{background:"#f9fafb",borderRadius:"0.75rem",padding:"0.75rem",marginBottom:"1.25rem",maxHeight:"12rem",overflowY:"auto",textAlign:"left"}}>
+            <div style={{fontSize:"0.7rem",fontWeight:600,color:"#9ca3af",textTransform:"uppercase",marginBottom:"0.5rem"}}>Round-by-Round</div>
+            {roundScores.map((r, i) => (
+              <div key={i} style={{display:"flex",alignItems:"center",justifyContent:"space-between",padding:"0.25rem 0",fontSize:"0.875rem",borderBottom:i < roundScores.length-1?"1px solid #f3f4f6":"none"}}>
+                <span style={{color:"#9ca3af",width:"1.25rem"}}>{i+1}.</span>
+                <span style={{fontFamily:"monospace",fontWeight:700,color:"#374151"}}>{r.code}</span>
+                <span style={{fontWeight:600,color:r.correct?"#16a34a":"#f87171"}}>
+                  {r.timedOut ? "⏰" : r.correct ? "+"+r.points : "✗"}
+                </span>
+              </div>
+            ))}
+          </div>
+          <button onClick={startGame} className="active-scale" style={{width:"100%",background:"#2563eb",color:"#fff",fontWeight:600,padding:"0.75rem 1.5rem",borderRadius:"0.75rem",fontSize:"1.125rem",border:"none",cursor:"pointer",transition:"all 0.2s"}}>
+            Fly Again
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  // --- PLAY SCREEN ---
+  return (
+    <div style={{minHeight:"100vh",background:"linear-gradient(135deg,#e0f2fe,#eff6ff,#e0e7ff)",display:"flex",alignItems:"center",justifyContent:"center",padding:"1rem"}}>
+      <div style={{maxWidth:"28rem",width:"100%",opacity:fadeIn?1:0,transition:"opacity 0.2s"}}>
+        {/* Header */}
+        <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",marginBottom:"0.75rem",padding:"0 0.25rem"}}>
+          <div style={{display:"flex",alignItems:"center",gap:"0.5rem"}}>
+            <PlaneIcon style={{color:"#3b82f6"}} />
+            <span style={{fontSize:"0.875rem",fontWeight:600,color:"#6b7280"}}>Round {currentRound+1}/{TOTAL_ROUNDS}</span>
+          </div>
+          <div style={{display:"flex",alignItems:"center",gap:"0.75rem"}}>
+            {streak >= 2 && <span className="pop" style={{fontSize:"0.875rem",fontWeight:700,color:"#f59e0b"}}>{streak}🔥</span>}
+            <span style={{fontSize:"0.875rem",fontWeight:700,color:"#2563eb"}}>{score} pts</span>
+          </div>
+        </div>
+
+        {/* Progress bar */}
+        <div style={{width:"100%",background:"#e5e7eb",borderRadius:"9999px",height:"0.375rem",marginBottom:"1rem"}}>
+          <div style={{background:"#3b82f6",height:"0.375rem",borderRadius:"9999px",transition:"all 0.3s",width:((currentRound+(showResult?1:0))/TOTAL_ROUNDS*100)+"%"}} />
+        </div>
+
+        <div style={{background:"#fff",borderRadius:"1.5rem",boxShadow:"0 25px 50px -12px rgba(0,0,0,0.15)",overflow:"hidden"}}>
+          {/* Timer bar */}
+          <div style={{height:"0.375rem",background:"#f3f4f6"}}>
+            <div style={{height:"100%",transition:"all 1s linear",borderRadius:"0 9999px 9999px 0",width:timerPct+"%",backgroundColor:timerColor}} />
+          </div>
+
+          <div style={{padding:"1.5rem"}}>
+            {/* Timer text */}
+            <div style={{textAlign:"center",marginBottom:"0.25rem"}}>
+              <span style={{fontSize:"0.75rem",fontWeight:500,color:timerColor}}>
+                {showResult ? (timedOut ? "⏰ Time's up" : isCorrect ? "✓" : "✗") : timeLeft+"s"}
+              </span>
+            </div>
+
+            {/* Airport Code */}
+            <div style={{textAlign:"center",marginBottom:"1.5rem"}}>
+              <div style={{display:"inline-flex",alignItems:"center",gap:"0.5rem",marginBottom:"0.5rem"}}>
+                <MapPinIcon style={{color:"#93c5fd"}} size="1.25rem" />
+                <span style={{fontSize:"0.875rem",fontWeight:500,color:"#9ca3af"}}>Which city is this?</span>
+              </div>
+              <div style={{fontSize:"3.75rem",fontWeight:900,letterSpacing:"0.1em",color:"#1f2937",fontFamily:"monospace"}}>
+                {round && round.code}
+              </div>
+            </div>
+
+            {/* Options */}
+            <div style={{display:"grid",gridTemplateColumns:"1fr",gap:"0.625rem",marginBottom:"1rem"}}>
+              {round && round.options.map((city) => {
+                let bg = "#f9fafb", border = "#e5e7eb", color = "#374151", fontW = 500, opacity = 1;
+                if (showResult) {
+                  if (city === round.city) { bg = "#f0fdf4"; border = "#4ade80"; color = "#15803d"; fontW = 600; }
+                  else if (city === selected && !isCorrect) { bg = "#fef2f2"; border = "#f87171"; color = "#dc2626"; }
+                  else { opacity = 0.5; }
+                }
+                return (
+                  <button key={city} onClick={() => handleAnswer(city)} disabled={showResult}
+                    className={!showResult ? "active-scale" : ""}
+                    style={{width:"100%",padding:"0.75rem 1rem",borderRadius:"0.75rem",border:"2px solid "+border,background:bg,color,fontWeight:fontW,textAlign:"left",fontSize:"1rem",cursor:showResult?"default":"pointer",transition:"all 0.2s",opacity,fontFamily:"inherit"}}>
+                    {city}{showResult && city === round.city ? " ✓" : ""}
+                  </button>
+                );
+              })}
+            </div>
+
+            {/* Result */}
+            {showResult && (
+              <div className="fade-up">
+                <div style={{textAlign:"center",fontWeight:600,marginBottom:"0.5rem",color:timedOut?"#d97706":isCorrect?"#16a34a":"#ef4444"}}>
+                  {timedOut ? pickRandom(TIMEOUT_MESSAGES) : isCorrect ? pickRandom(CORRECT_MESSAGES) : pickRandom(INCORRECT_MESSAGES)}
+                  {isCorrect && streak >= 2 && <span style={{marginLeft:"0.5rem",color:"#f59e0b",fontSize:"0.875rem"}}>+streak bonus!</span>}
+                </div>
+                <div style={{background:"#eff6ff",borderRadius:"0.75rem",padding:"0.75rem",fontSize:"0.875rem",color:"#1e40af",marginBottom:"1rem"}}>
+                  <span style={{fontWeight:600}}>Fun fact: </span>{round.fact}
+                </div>
+                <button onClick={nextRound} className="active-scale" style={{width:"100%",background:"#2563eb",color:"#fff",fontWeight:600,padding:"0.75rem 1.5rem",borderRadius:"0.75rem",border:"none",cursor:"pointer",transition:"all 0.2s",fontSize:"1rem"}}>
+                  {currentRound+1 >= TOTAL_ROUNDS ? "See Results" : "Next Airport →"}
+                </button>
+              </div>
+            )}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+ReactDOM.render(<AirportGame />, document.getElementById("root"));
+</script>
+</body>
+</html>
+
